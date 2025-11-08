@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dr. Six-Seven's Surgery Lab</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f0f0f0; text-align: center; }
+#gameArea { margin: 20px auto; width: 600px; height: 500px; background: #fff; border: 2px solid #333; position: relative; overflow: hidden; border-radius: 15px;}
+#instructions { font-weight: bold; margin: 10px; font-size: 18px; }
+#patient { width: 200px; height: 200px; background: #ff9999; position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #333; transition: transform 0.2s;}
+#toolbox { margin: 10px; }
+.tool { width: 80px; height: 50px; margin: 5px; cursor: grab; display: inline-block; line-height: 50px; color: white; font-weight: bold; border-radius: 12px; user-select: none; text-shadow: 1px 1px 2px black; font-size: 14px; }
+#confetti { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+#incisionLine { position: absolute; width: 300px; height: 5px; background: transparent; top: 50%; left: 50%; transform: translate(-50%, -50%); border-top: 3px dashed #ff0000; display: none; }
+</style>
+</head>
+<body>
+
+<h1>Dr. Six-Seven's Surgery Lab</h1>
+<div id="instructions">Welcome! Follow Dr. Six-Seven's instructions.</div>
+
+<div id="gameArea">
+  <div id="patient">Patient</div>
+  <div id="incisionLine"></div>
+  <canvas id="confetti"></canvas>
+</div>
+
+<div id="toolbox">
+  <div class="tool" id="scalpel" draggable="true" style="background: #444;">Scalpel</div>
+  <div class="tool" id="clamp" draggable="true" style="background: #0077cc;">Clamp</div>
+  <div class="tool" id="sutures" draggable="true" style="background: #22cc22;">Sutures</div>
+  <div class="tool" id="cupcake" draggable="true" style="background: #cc22cc;">Cupcake</div>
+</div>
+
+<!-- Sounds -->
+<audio id="successSound"><source src="https://www.soundjay.com/buttons/sounds/button-3.mp3" type="audio/mpeg"></audio>
+<audio id="failSound"><source src="https://www.soundjay.com/buttons/sounds/button-10.mp3" type="audio/mpeg"></audio>
+<audio id="confettiSound"><source src="https://www.soundjay.com/misc/sounds/fanfare-trumpets-01.mp3" type="audio/mpeg"></audio>
+
+<script>
+let currentStep = 0;
+const instructions = [
+  "Step 1: Wash your hands and click the scalpel when ready.",
+  "Step 2: Grab the correct tools: scalpel, clamp, sutures. Leave the cupcake!",
+  "Step 3: Make a careful incision by tracing the dotted line.",
+  "Step 4: Locate the aneurysm and place the clamps correctly.",
+  "Step 5: Stitch the graft using the sutures.",
+  "Step 6: Close the incision carefully and finish surgery!"
+];
+
+const gameArea = document.getElementById("gameArea");
+const instructionDiv = document.getElementById("instructions");
+const scalpel = document.getElementById("scalpel");
+const clamp = document.getElementById("clamp");
+const sutures = document.getElementById("sutures");
+const cupcake = document.getElementById("cupcake");
+const patient = document.getElementById("patient");
+const incisionLine = document.getElementById("incisionLine");
+const successSound = document.getElementById("successSound");
+const failSound = document.getElementById("failSound");
+const confettiSound = document.getElementById("confettiSound");
+
+const tools = { scalpel, clamp, sutures, cupcake };
+
+// Start game
+instructionDiv.textContent = "Dr. Six-Seven: " + instructions[currentStep];
+
+// Step advancement
+function nextStep() {
+  currentStep++;
+  if(currentStep < instructions.length) {
+    instructionDiv.textContent = "Dr. Six-Seven: " + instructions[currentStep];
+    if(currentStep===2) incisionLine.style.display="block"; // show incision tracing
+  } else {
+    instructionDiv.textContent = "🎉 Surgery complete! Dr. Six-Seven says: Excellent job!";
+    incisionLine.style.display="none";
+    launchConfetti();
+    confettiSound.play();
+  }
+}
+
+// Drag and drop logic
+Object.values(tools).forEach(tool => {
+  tool.addEventListener('dragstart', e => {
+    e.dataTransfer.setData("text", e.target.id);
+  });
+});
+
+gameArea.addEventListener('dragover', e => e.preventDefault());
+gameArea.addEventListener('drop', e => {
+  e.preventDefault();
+  const id = e.dataTransfer.getData("text");
+
+  // Step logic
+  if(currentStep===0 && id==="scalpel"){ nextStep(); successSound.play();}
+  else if(currentStep===1 && (id==="scalpel" || id==="clamp" || id==="sutures")){ nextStep(); successSound.play();}
+  else if(currentStep===1 && id==="cupcake"){ alert("Dr. Six-Seven: Nope! Leave the cupcake!"); failSound.play();}
+  else if(currentStep===3 && id==="clamp"){ nextStep(); successSound.play(); patient.style.transform="translateX(-50%) scale(1.05)";}
+  else if(currentStep===4 && id==="sutures"){ nextStep(); successSound.play(); patient.style.transform="translateX(-50%) scale(1.05)";}
+  else if(currentStep===5){ nextStep(); successSound.play(); patient.style.transform="translateX(-50%) scale(1.1)";}
+  else alert("Dr. Six-Seven: That’s not right, try the correct tool!"), failSound.play();
+});
+
+// Incision tracing mini-game
+let tracing = false;
+incisionLine.addEventListener("mousedown", ()=>{ if(currentStep===2) tracing=true; });
+document.addEventListener("mouseup", ()=>{ if(tracing){ tracing=false; nextStep(); successSound.play(); incisionLine.style.display="none"; }});
+document.addEventListener("mousemove", e=>{ if(tracing) { e.preventDefault(); } });
+
+// Confetti effect
+function launchConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = gameArea.clientWidth;
+  canvas.height = gameArea.clientHeight;
+  let confetti = [];
+  for(let i=0;i<150;i++){
+    confetti.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*6+2, d: Math.random()*100});
+  }
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    confetti.forEach(c=>{
+      ctx.beginPath();
+      ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+      ctx.fillStyle = "hsl(" + Math.random()*360 + ", 100%, 50%)";
+      ctx.fill();
+      c.y += Math.cos(c.d)+1+ c.r/2;
+      c.x += Math.sin(c.d);
+      if(c.y>canvas.height) c.y=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+</script>
+
+</body>
+</html>
